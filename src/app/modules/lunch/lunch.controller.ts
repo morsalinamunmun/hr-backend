@@ -46,6 +46,17 @@ const getLunchSummary = catchAsync(async (req: Request, res: Response) => {
   });
 });
 
+const getDailyLunchSummary = catchAsync(async (req: Request, res: Response) => {
+  const result = await LunchService.getLunchSummary({
+    date: req.query.date,
+  });
+
+  res.json({
+    success: true,
+    data: result,
+  });
+});
+
 const deleteLunch = catchAsync(async (req: Request, res: Response) => {
   const isAdmin = [UserRole.ADMIN, UserRole.SUPER_ADMIN].includes(
     req.user.role
@@ -63,5 +74,6 @@ export const LunchController = {
   getMyLunch,
   getAllLunch,
   getLunchSummary,
+  getDailyLunchSummary,
   deleteLunch,
 };

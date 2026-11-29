@@ -14,7 +14,10 @@ const getAllEmployees = async (req: Request, res: Response) => {
   const page = parseInt(req.query.page as string) || 1;
   const limit = parseInt(req.query.limit as string) || 10;
 
-  const result = await EmployeeService.getAllEmployees(page, limit);
+  // [CHANGE 2026-11-26] ager code: EmployeeService.getAllEmployees(page, limit);
+  // ?status=Active (default) / Inactive / all
+  const status = (req.query.status as string) || undefined;
+  const result = await EmployeeService.getAllEmployees(page, limit, status);
   res.status(200).json(result);
 };
 

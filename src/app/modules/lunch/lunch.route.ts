@@ -17,7 +17,10 @@ router.post("/", auth(), parseForm, LunchController.upsertMyLunch);
 // Nijer entry + total lunch (?month=2026-11 / ?date= / ?fromDate=&toDate=)
 router.get("/me", auth(), LunchController.getMyLunch);
 
-// Admin: summary (?date=2026-11-21 ba ?month=2026-11)
+// All authenticated users can see today's shared lunch list on the dashboard.
+router.get("/summary/daily", auth(), LunchController.getDailyLunchSummary);
+
+// Monthly and range reports remain admin-only.
 router.get("/summary", adminOnly, LunchController.getLunchSummary);
 
 // Admin: sob user er entry

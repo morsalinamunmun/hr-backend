@@ -15,25 +15,32 @@
 //     return verifiedToken
 // }
 
-import jwt, { JwtPayload, SignOptions } from "jsonwebtoken"
+import jwt, { JwtPayload, SignOptions } from "jsonwebtoken";
+
+const NEVER_EXPIRES_VALUES = new Set(["never", "none", "infinite", "infinity", "0"]);
+
 export const generateToken = (
   payload: JwtPayload,
   secret: string,
-  expiresIn: string | number
+  expiresIn?: string | number
 ) => {
-  if (!expiresIn) {
-    // fallback to 1 hour if not provided
-    expiresIn = "1h";
+  const normalized =
+    typeof expiresIn === "string" ? expiresIn.trim().toLowerCase() : expiresIn;
+
+  // Empty or explicit "never" creates a persistent token without an exp claim
+  if (!normalized || NEVER_EXPIRES_VALUES.has(String(normalized))) {
+    return jwt.sign(payload, secret);
   }
 
-  const token = jwt.sign(payload, secret, {
-    expiresIn: expiresIn, // jwt will accept both string and number
-  } as SignOptions);
-
-  return token;
+  return jwt.sign(payload, secret, {
+    expiresIn: expiresIn as SignOptions["expiresIn"],
+  });
 };
 
 export const verifyToken = (token: string, secret: string) => {
-  const verifiedToken = jwt.verify(token, secret);
-  return verifiedToken;
+  return jwt.verify(token, secret);
+};
+
+export const verifyTokenIgnoreExpiration = (token: string, secret: string) => {
+  return jwt.verify(token, secret, { ignoreExpiration: true });
 };

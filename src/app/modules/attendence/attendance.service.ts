@@ -5,8 +5,8 @@ import { Attendance } from "./attendance.model";
 interface MarkAttendancePayload {
   user_id: string;
   work_type: string;
-  latitude: number;
-  longitude: number;
+  latitude?: number;
+  longitude?: number;
   address?: string;
   photo?: string;
   timestamp: string | Date;
@@ -16,6 +16,20 @@ interface MarkAttendancePayload {
 
 const markAttendance = async (payload: MarkAttendancePayload) => {
   const { user_id, work_type, latitude, longitude, address, photo, timestamp, type } = payload;
+  const normalizedWorkType = String(work_type || "")
+    .trim()
+    .toLowerCase()
+    .replace(/-/g, " ");
+  if (type === "check-in" && !["office", "field", "home office"].includes(normalizedWorkType)) {
+    return { success: false, message: "work_type must be office, field, or home office" };
+  }
+  const punchLocation =
+    typeof latitude === "number" &&
+    Number.isFinite(latitude) &&
+    typeof longitude === "number" &&
+    Number.isFinite(longitude)
+      ? { latitude, longitude, address }
+      : undefined;
   // type onujayi check_in.remarks ba check_out.remarks e save hobe
   const remarks =
     typeof payload.remarks === "string" && payload.remarks.trim()
@@ -38,11 +52,11 @@ const markAttendance = async (payload: MarkAttendancePayload) => {
     if (!attendance) {
       attendance = await Attendance.create({
         user_id,
-        work_type,
+        work_type: normalizedWorkType,
         date: today,
         check_in: {
           timestamp: new Date(timestamp),
-          location: { latitude, longitude, address },
+          ...(punchLocation ? { location: punchLocation } : {}),
           photo,
           remarks,
         },
@@ -50,9 +64,10 @@ const markAttendance = async (payload: MarkAttendancePayload) => {
       });
     } else {
       // আগের document update (যেখানে check_in নেই কিন্তু check_out থাকতে পারে)
+      attendance.work_type = normalizedWorkType;
       attendance.check_in = {
         timestamp: new Date(timestamp),
-        location: { latitude, longitude, address },
+        ...(punchLocation ? { location: punchLocation } : {}),
         photo,
         remarks,
       };
@@ -84,7 +99,7 @@ const markAttendance = async (payload: MarkAttendancePayload) => {
     // check-out save
     attendance.check_out = {
       timestamp: new Date(timestamp),
-      location: { latitude, longitude, address },
+      ...(punchLocation ? { location: punchLocation } : {}),
       photo,
       remarks,
     };
@@ -372,13 +387,21 @@ const updateCheckOut = async (userId: string, payload: Partial<MarkAttendancePay
     return { success: false, message: "Cannot update check-out before check-in" };
   }
 
+  const resolvedLatitude = latitude ?? attendance.check_in.location?.latitude;
+  const resolvedLongitude = longitude ?? attendance.check_in.location?.longitude;
+  const location =
+    typeof resolvedLatitude === "number" &&
+    typeof resolvedLongitude === "number"
+      ? {
+          latitude: resolvedLatitude,
+          longitude: resolvedLongitude,
+          address: address || attendance.check_in.location?.address,
+        }
+      : undefined;
+
   attendance.check_out = {
     timestamp: new Date(timestamp || new Date()),
-    location: { 
-      latitude: latitude || attendance.check_in.location.latitude,
-      longitude: longitude || attendance.check_in.location.longitude,
-      address: address || attendance.check_in.location.address 
-    },
+    ...(location ? { location } : {}),
     photo: photo || attendance.check_in.photo,
   };
   

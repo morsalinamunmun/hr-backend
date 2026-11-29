@@ -17,6 +17,19 @@ const credentialsLogin = catchAsync(async (req: Request, res: Response, next: Ne
     })
 })
 
+const refreshSession = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
+    const rawToken = req.headers.authorization || req.body?.token
+    const sessionInfo = await AuthServices.refreshSession(rawToken)
+
+    sendResponse(res, {
+        success: true,
+        statusCode: httpStatus.OK,
+        message: "Session refreshed successfully",
+        data: sessionInfo,
+    })
+})
+
 export const AuthController = {
-    credentialsLogin
+    credentialsLogin,
+    refreshSession,
 }

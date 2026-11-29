@@ -15,10 +15,15 @@ export interface IEmployee extends Document {
   image?: string;
   address: string;
   basic_salary: number;
+  lunch_allowance?: number;
+  lunch_enabled?: boolean; // false = lunch allowance nai
   nid: string;
   gender: "Male" | "Female" | "Other";
   blood_group: string;
   createdAt?: Date;
   updatedAt?: Date;
   status?: "Active" | "Inactive";
+  probation_period?: number; // month hisebe (0 = probation nai)
+  probation_end_date?: Date;
+  probation_status?: "On Probation" | "Confirmed" | "Not Applicable";
 }

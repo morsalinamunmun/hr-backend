@@ -1,0 +1,121 @@
+=====================================================================
+ CHANGE HISTORY (Claude er kora change)
+ Notun change upore jog hobe. Purono code bodlale shei code comment kore
+ rakha hoy, comment e "[CHANGE <date>]" lekha thake.
+=====================================================================
+
+---------------------------------------------------------------------
+2026-11-26  (frontend session — Inactive employee input e na, report e thakbe)
+---------------------------------------------------------------------
+- employee.service.ts getAllEmployees(page, limit, status?)
+    status na dile: shudhu Active ({ status: { $ne: "Inactive" } })
+    "Inactive": shudhu Inactive, "all": shob
+  Purono 3 line comment kore rakha ([CHANGE 2026-11-26]).
+- employee.controller.ts getAllEmployees: req.query.status pass kore
+  (purono call comment e).
+- Salary sheet generate age thekei Inactive bad dey (change nai).
+
+---------------------------------------------------------------------
+2026-11-26  (Sidebar Sign Out mobile e dekha jay na — fix)
+---------------------------------------------------------------------
+- FRONTEND: peopledash-pro/src/components/layout/Sidebar.tsx
+  1) Root div: h-screen -> h-[100dvh]
+     Karon: mobile browser e 100vh address bar er nicher jaygao dhore,
+     tai sidebar er niche thaka Sign Out button screen er baire chole jeto.
+  2) Sign Out er div: p-4 -> shrink-0 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]
+     (iPhone er home bar er niche dheke na jay).
+  Purono line duto comment kore rakha ([CHANGE 2026-11-26]).
+  Backend e kono change nai.
+  Undo: comment er purono className ferot din.
+
+---------------------------------------------------------------------
+2026-11-26  (frontend peopledash-pro session theke kora — Attendance fix)
+---------------------------------------------------------------------
+- .env: JWT_ACCESS_EXPIRES=1d -> 30d (purono line comment kore rakha).
+  Karon: token 1 din por expire hoto, /user/me 401 dito, Attendance e user null.
+  PRODUCTION (hrserver.tramessy.com) er environment variable o 30d korte hobe,
+  ar server restart/redeploy.
+  Kono code change nai (auth middleware, CORS same).
+
+---------------------------------------------------------------------
+2026-11-25  (frontend peopledash-pro session theke kora — Salary Sheet)
+---------------------------------------------------------------------
+Kono purono line muchha/bodlano hoy ni — shudhu notun code jog.
+CORS (src/app.ts) e kono change nai.
+
+- Notun module: src/app/modules/salarySheet/
+    salarySheet.interface.ts, salarySheet.model.ts (SalarySheet collection,
+    month unique), salarySheet.service.ts, salarySheet.controller.ts,
+    salarySheet.route.ts
+  API (admin / super_admin):
+    POST   /api/v1/salary-sheets/generate              { month, lunchCost? }
+    GET    /api/v1/salary-sheets                       ?year= / ?month=
+    GET    /api/v1/salary-sheets/month/:month
+    GET    /api/v1/salary-sheets/preview               ?month=&lunchCost= (save kore na)
+    PATCH  /api/v1/salary-sheets/:id/rows/:employeeId  (OT, Conv., late fee, remarks)
+    PATCH  /api/v1/salary-sheets/:id/finalize          (lock + advance kisti, transaction)
+    DELETE /api/v1/salary-sheets/:id                   (shudhu Draft)
+
+- routes/index.ts — 2 line jog:
+    import { SalarySheetRoutes } from "../modules/salarySheet/salarySheet.route";
+    { path: "/salary-sheets", route: SalarySheetRoutes },
+
+- employee.interface.ts — jog: lunch_enabled?: boolean;
+- employee.model.ts     — jog: lunch_enabled: { type: Boolean, default: true },
+
+- Undo: salarySheet folder delete + upore'r route 2 line + lunch_enabled muche din.
+
+---------------------------------------------------------------------
+2026-11-25
+---------------------------------------------------------------------
+- src/app/modules/employee/employee.service.ts
+  updateEmployee: purono findByIdAndUpdate(..., { new: true }) line ta
+  muche felechhilam, ekhon comment kore rakha holo ([CHANGE 2026-11-23]).
+
+- CORS error check:
+  src/app.ts (CORS config) e KONO change kora hoy ni (git diff khali).
+  Error er karon: port 3000 e Dropshep project er Next.js server chalchhilo,
+  tai HR backend chalu hote pareni.
+
+- NOTE: salarySheet module (src/app/modules/salarySheet/),
+  routes/index.ts er "/salary-sheets" line, ar employee er "lunch_enabled"
+  field Claude kore ni. Egulo ei file e dhora hoy ni.
+
+---------------------------------------------------------------------
+2026-11-24
+---------------------------------------------------------------------
+- employee.interface.ts, employee.model.ts
+  Notun field: lunch_allowance (Number, default 0, min 0).
+  Purono kono line bodlano/muchha hoy ni.
+
+---------------------------------------------------------------------
+2026-11-23
+---------------------------------------------------------------------
+- employee.interface.ts, employee.model.ts
+  Notun field: probation_period (0-24 month, default 0),
+  probation_end_date (Date), probation_status
+  ("On Probation" | "Confirmed" | "Not Applicable", default "Not Applicable").
+
+- employee.service.ts
+  Notun helper: addMonths, applyProbation, syncProbationStatus.
+  createEmployee: shurute applyProbation call (notun line).
+  updateEmployee: shurute applyProbation call (notun line);
+    shesh e findByIdAndUpdate er por syncProbationStatus + findById.
+  getAllEmployees, getSingleEmployee: shurute syncProbationStatus()
+    (end date par hole "On Probation" -> "Confirmed").
+
+- Notun module: src/app/modules/notice/ (Announcement & Notice API)
+  routes/index.ts e jog: import NoticeRoutes + { path: "/notices" }.
+
+---------------------------------------------------------------------
+Ager session (already commit kora, a300497 porjonto)
+---------------------------------------------------------------------
+- Notun module: requisition, holiday, advanceSalary, lunch, trainingSchedule
+  (routes/index.ts e protitar route line jog).
+- attendence: check_in.remarks / check_out.remarks, PATCH /:id/remarks,
+  getAllAttendance er $facet -> duita aggregate (BSONObjectTooLarge fix).
+- auth/auth.middleware.ts: role check try block er baire (403 Forbidden
+  alada, 401 shudhu token bhul hole).
+- Frontend (peopledash-pro): TaskModal.tsx (edit modal value fix),
+  Dashboard.tsx (leaves query admin chara skip), TrainingSchedule.tsx
+  (delete button creator/admin).

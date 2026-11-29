@@ -19,6 +19,10 @@ const employeeSchema = new Schema<IEmployee>(
       required: true, 
       min: 0 
     },
+    // Lunch allowance (taka), optional
+    lunch_allowance: { type: Number, min: 0, default: 0 },
+    // Lunch allowance eligibility (false = company share nai)
+    lunch_enabled: { type: Boolean, default: true },
     image: { type: String },
     address: { type: String, required: true },
     nid: { type: String, required: true },
@@ -32,6 +36,14 @@ const employeeSchema = new Schema<IEmployee>(
       type: String,
       enum: ["Active", "Inactive"],
       default: "Active",
+    },
+    // Probation period (month hisebe), 0 = probation nai
+    probation_period: { type: Number, min: 0, max: 24, default: 0 },
+    probation_end_date: { type: Date },
+    probation_status: {
+      type: String,
+      enum: ["On Probation", "Confirmed", "Not Applicable"],
+      default: "Not Applicable",
     },
   },
   { timestamps: true }

@@ -13,14 +13,14 @@ export interface IAttendance {
 
   check_in?: {
     timestamp: Date;
-    location: ILocation;
+    location?: ILocation;
     photo?: string;
     remarks?: string;
   };
 
   check_out?: {
     timestamp: Date;
-    location: ILocation;
+    location?: ILocation;
     photo?: string;
     remarks?: string;
   };

@@ -90,6 +90,15 @@ export const globalErrorHandler = (
     message = "Invalid ID format";
   }
 
+  // Multer errors should be reported as invalid uploads, not server failures.
+  else if (err.name === "MulterError") {
+    statusCode = err.code === "LIMIT_FILE_SIZE" ? 413 : 400;
+    message =
+      err.code === "LIMIT_FILE_SIZE"
+        ? "Uploaded file exceeds the allowed size limit"
+        : err.message;
+  }
+
   // 4️⃣ JWT errors
   else if (err.name === "JsonWebTokenError") {
     statusCode = 401;
@@ -107,9 +116,9 @@ export const globalErrorHandler = (
     message = err.message;
   }
 
-  if (!res.headersSent) {
-  next(err);
-}
+  if (res.headersSent) {
+    return next(err);
+  }
 
   // 🔥 RESPONSE (safe production version)
   res.status(statusCode).json({

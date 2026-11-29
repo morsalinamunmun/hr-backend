@@ -35,6 +35,8 @@ export interface IUser{
     phone?: string;
     address?: string;
     picture?: string;
+    profileImageData?: Buffer;
+    profileImageMimeType?: string;
     isDeleted?: boolean;
     createdAt?: Date;
     updatedAt?: Date;
