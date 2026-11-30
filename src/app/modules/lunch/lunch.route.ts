@@ -26,6 +26,9 @@ router.get("/summary", adminOnly, LunchController.getLunchSummary);
 // Admin: sob user er entry
 router.get("/", adminOnly, LunchController.getAllLunch);
 
+// Admin: jekono entry er Yes/No update
+router.patch("/:id", adminOnly, parseForm, LunchController.updateLunch);
+
 router.delete("/:id", auth(), LunchController.deleteLunch);
 
 export const LunchRoutes = router;

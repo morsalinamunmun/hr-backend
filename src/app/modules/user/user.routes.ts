@@ -6,7 +6,9 @@ import { UserRole } from "./user.interface";
 const router = Router()
 
 // router.post("/register", validateRequest(createUserZodSchema), UserControllers.createUser)
-router.get("/users", auth(UserRole.SUPER_ADMIN, UserRole.ADMIN), UserControllers.getAllUsers)
+// Task create er "Assigned To" dropdown er jonno sob logged-in user list pabe
+// ager: router.get("/users", auth(UserRole.SUPER_ADMIN, UserRole.ADMIN), UserControllers.getAllUsers)
+router.get("/users", auth(), UserControllers.getAllUsers)
 // /api/v1/user/:id
 router.get("/me", auth(), UserControllers.getMe);
 router.get("/me/photo", auth(), UserControllers.getMyProfilePhoto);

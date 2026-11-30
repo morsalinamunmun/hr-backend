@@ -189,6 +189,25 @@ const getLunchSummary = async (query: any) => {
   };
 };
 
+// Admin: jekono user er entry update (Yes/No)
+const updateLunch = async (id: string, payload: any) => {
+  if (!Types.ObjectId.isValid(id)) {
+    throw new AppError(httpStatus.BAD_REQUEST, "Invalid lunch id");
+  }
+  const lunch = normalizeLunch(payload?.lunch);
+
+  const updated = await Lunch.findByIdAndUpdate(
+    id,
+    { lunch, count: lunch === LunchOption.YES ? 1 : 0 },
+    { new: true, runValidators: true }
+  ).populate("user", USER_FIELDS);
+
+  if (!updated) {
+    throw new AppError(httpStatus.NOT_FOUND, "Lunch entry not found");
+  }
+  return updated;
+};
+
 // Nijer entry delete (admin hole jekono entry)
 const deleteLunch = async (id: string, userId: string, isAdmin: boolean) => {
   const entry = await Lunch.findById(id);
@@ -210,5 +229,6 @@ export const LunchService = {
   getMyLunch,
   getAllLunch,
   getLunchSummary,
+  updateLunch,
   deleteLunch,
 };
