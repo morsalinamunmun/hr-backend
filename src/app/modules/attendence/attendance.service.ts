@@ -1,6 +1,22 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { Attendance } from "./attendance.model";
+import { envVars } from "../../config/env";
+import { isBase64Photo, saveAttendancePhotoFile } from "./attendance.photo";
+
+// [CHANGE 2026-12-03] Attendance image capture temporarily off (MongoDB storage bachanor jonno).
+// Flag false thakle notun kono photo DB te save hoy na; purono photo gulo jemon chilo thakbe.
+// Abar chalu: hr-backend .env e ATTENDANCE_IMAGE_CAPTURE=true
+// Chalu thakle photo ta uploads/attendance/ e file hisebe jay, DB te shudhu choto link save hoy
+// (age puro base64 lekha DB te jeto).
+const acceptAttendancePhoto = async (
+  photo: string | undefined,
+  date: string,
+  kind: "in" | "out",
+) => {
+  if (!envVars.ATTENDANCE_IMAGE_CAPTURE || !isBase64Photo(photo)) return undefined;
+  return saveAttendancePhotoFile(photo, date, kind);
+};
 
 interface MarkAttendancePayload {
   user_id: string;
@@ -15,7 +31,9 @@ interface MarkAttendancePayload {
 }
 
 const markAttendance = async (payload: MarkAttendancePayload) => {
-  const { user_id, work_type, latitude, longitude, address, photo, timestamp, type } = payload;
+  // ager code: const { user_id, work_type, latitude, longitude, address, photo, timestamp, type } = payload;
+  const { user_id, work_type, latitude, longitude, address, timestamp, type } = payload;
+  // photo file ta shudhu tokhon e likha hoy jokhon attendance asolei save hobe (duplicate hole na)
   const normalizedWorkType = String(work_type || "")
     .trim()
     .toLowerCase()
@@ -47,6 +65,8 @@ const markAttendance = async (payload: MarkAttendancePayload) => {
     if (attendance?.check_in?.timestamp) {
       return { success: false, message: "Check-in already done for today" };
     }
+
+    const photo = await acceptAttendancePhoto(payload.photo, today, "in");
 
     // যদি কোন document না থাকে
     if (!attendance) {
@@ -95,6 +115,8 @@ const markAttendance = async (payload: MarkAttendancePayload) => {
         return { success: false, message: "Check-out already done for today" };
       }
     }
+
+    const photo = await acceptAttendancePhoto(payload.photo, today, "out");
 
     // check-out save
     attendance.check_out = {
@@ -375,7 +397,8 @@ const getTodayAttendance = async (userId: string) => {
 // Update check-out (if needed for corrections)
 const updateCheckOut = async (userId: string, payload: Partial<MarkAttendancePayload>) => {
   const today = new Date().toISOString().split("T")[0];
-  const { latitude, longitude, address, photo, timestamp } = payload;
+  const { latitude, longitude, address, timestamp } = payload;
+  const photo = await acceptAttendancePhoto(payload.photo, today, "out");
 
   const attendance = await Attendance.findOne({ user_id: userId, date: today });
 
@@ -402,7 +425,11 @@ const updateCheckOut = async (userId: string, payload: Partial<MarkAttendancePay
   attendance.check_out = {
     timestamp: new Date(timestamp || new Date()),
     ...(location ? { location } : {}),
-    photo: photo || attendance.check_in.photo,
+    // ager code: photo: photo || attendance.check_in.photo,
+    // capture off thakle check-in er photo check-out e copy hobe na (duplicate storage)
+    ...(envVars.ATTENDANCE_IMAGE_CAPTURE
+      ? { photo: photo || attendance.check_in.photo }
+      : {}),
   };
   
   await attendance.save();

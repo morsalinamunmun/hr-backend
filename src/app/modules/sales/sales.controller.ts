@@ -16,6 +16,27 @@ const createSalesRecord = catchAsync(async (req: Request, res: Response) => {
   });
 });
 
+const updateSalesRecord = catchAsync(async (req: Request, res: Response) => {
+  const result = await SalesService.updateSalesRecord(
+    String(req.params.id),
+    req.body || {},
+  );
+  res.json({
+    success: true,
+    message: "Sales record updated successfully",
+    data: result,
+  });
+});
+
+const deleteSalesRecord = catchAsync(async (req: Request, res: Response) => {
+  const result = await SalesService.deleteSalesRecord(String(req.params.id));
+  res.json({
+    success: true,
+    message: "Sales record deleted successfully",
+    data: result,
+  });
+});
+
 const importSpreadsheetSales = catchAsync(
   async (_req: Request, res: Response) => {
     const result = await SalesService.importSpreadsheetSales();
@@ -30,5 +51,7 @@ const importSpreadsheetSales = catchAsync(
 export const SalesController = {
   getSalesRecords,
   createSalesRecord,
+  updateSalesRecord,
+  deleteSalesRecord,
   importSpreadsheetSales,
 };

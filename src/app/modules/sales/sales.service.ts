@@ -1,4 +1,5 @@
 import https from "https";
+import { Types } from "mongoose";
 import httpStatus from "http-status-codes";
 import AppError from "../../errorHelpers/AppError";
 import { ISalesRecord, SalesCompany } from "./sales.interface";
@@ -245,7 +246,17 @@ const getSalesRecords = async (query: Record<string, unknown>) => {
   return SalesRecord.find(filter).sort({ date: -1, customer: 1 }).lean();
 };
 
-const createSalesRecord = async (payload: Record<string, unknown>) => {
+// Create ar update dutoi ekoi validation use kore
+const SALES_NUMERIC_FIELDS = [
+  "vehicleCount",
+  "laborCount",
+  "equipmentCount",
+  "offer",
+  "costing",
+  "amount",
+] as const;
+
+const buildSalesRecord = (payload: Record<string, unknown>) => {
   if (payload.company !== "logistics" && payload.company !== "software") {
     throw new AppError(httpStatus.BAD_REQUEST, "Invalid sales company");
   }
@@ -255,14 +266,7 @@ const createSalesRecord = async (payload: Record<string, unknown>) => {
     throw new AppError(httpStatus.BAD_REQUEST, "Customer is required");
   }
 
-  const numericFields = [
-    "vehicleCount",
-    "laborCount",
-    "equipmentCount",
-    "offer",
-    "costing",
-    "amount",
-  ] as const;
+  const numericFields = SALES_NUMERIC_FIELDS;
   const record: Record<string, unknown> = {
     company: payload.company,
     date,
@@ -298,7 +302,50 @@ const createSalesRecord = async (payload: Record<string, unknown>) => {
     );
   }
 
-  return SalesRecord.create(record);
+  return record;
+};
+
+const createSalesRecord = async (payload: Record<string, unknown>) => {
+  return SalesRecord.create(buildSalesRecord(payload));
+};
+
+const updateSalesRecord = async (
+  id: string,
+  payload: Record<string, unknown>,
+) => {
+  if (!Types.ObjectId.isValid(id)) {
+    throw new AppError(httpStatus.BAD_REQUEST, "Invalid sales record id");
+  }
+  const record = buildSalesRecord(payload);
+  // je numeric field payload e nai (jemon company change hole) seta remove hobe
+  const unset: Record<string, ""> = {};
+  for (const field of SALES_NUMERIC_FIELDS) {
+    if (record[field] === undefined) unset[field] = "";
+  }
+
+  const updated = await SalesRecord.findByIdAndUpdate(
+    id,
+    {
+      $set: record,
+      ...(Object.keys(unset).length ? { $unset: unset } : {}),
+    },
+    { new: true, runValidators: true },
+  );
+  if (!updated) {
+    throw new AppError(httpStatus.NOT_FOUND, "Sales record not found");
+  }
+  return updated;
+};
+
+const deleteSalesRecord = async (id: string) => {
+  if (!Types.ObjectId.isValid(id)) {
+    throw new AppError(httpStatus.BAD_REQUEST, "Invalid sales record id");
+  }
+  const deleted = await SalesRecord.findByIdAndDelete(id);
+  if (!deleted) {
+    throw new AppError(httpStatus.NOT_FOUND, "Sales record not found");
+  }
+  return deleted;
 };
 
 const importSpreadsheetSales = async () => {
@@ -353,5 +400,7 @@ const importSpreadsheetSales = async () => {
 export const SalesService = {
   getSalesRecords,
   createSalesRecord,
+  updateSalesRecord,
+  deleteSalesRecord,
   importSpreadsheetSales,
 };

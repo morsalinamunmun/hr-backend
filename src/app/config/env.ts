@@ -6,6 +6,9 @@ interface EnvConfig {
     BCRYPT_SALT_ROUND: string;
     JWT_ACCESS_SECRET: string;
      JWT_ACCESS_EXPIRES: string
+    // Attendance er notun photo save hobe kina. Default false (MongoDB storage bachate).
+    // Abar chalu korte .env e ATTENDANCE_IMAGE_CAPTURE=true din.
+    ATTENDANCE_IMAGE_CAPTURE: boolean
 }
 
 dotenv.config();
@@ -23,7 +26,8 @@ const loadEnvVariables = (): EnvConfig => {
     NODE_ENV: process.env.NODE_ENV as "development" | "production",
     BCRYPT_SALT_ROUND: process.env.BCRYPT_SALT_ROUND as string, 
     JWT_ACCESS_EXPIRES: process.env.JWT_ACCESS_EXPIRES as string,
-    JWT_ACCESS_SECRET: process.env.JWT_ACCESS_SECRET as string
+    JWT_ACCESS_SECRET: process.env.JWT_ACCESS_SECRET as string,
+    ATTENDANCE_IMAGE_CAPTURE: process.env.ATTENDANCE_IMAGE_CAPTURE === "true",
   }
 }
 export const envVars = loadEnvVariables();
