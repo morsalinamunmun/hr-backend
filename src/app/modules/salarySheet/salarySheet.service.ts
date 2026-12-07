@@ -226,6 +226,11 @@ const buildRows = async (month: string, lunchCost: number, previous: any[] = [])
     let lunchNotConsumed = 0;
     let lunchEligibleDays = 0;
 
+    // [CHANGE 2026-12-07] Probation period er moddhe approved leave nile oi diner taka kata jabe
+    // (unpaid leave er moto). Probation shesh er din (probation_end_date) theke normal rule.
+    const probationEnd = emp.probation_end_date ? ymdUTC(new Date(emp.probation_end_date)) : null;
+    const isProbationDay = (d: string) => probationEnd !== null && d < probationEnd;
+
     // Ek din ekta status: Present > Leave > Absent
     workingDates.forEach((d) => {
       const att = attendanceByDate.get(d);
@@ -256,7 +261,7 @@ const buildRows = async (month: string, lunchCost: number, previous: any[] = [])
 
       const leaveType = leaveTypeByDate.get(d);
       if (leaveType !== undefined) {
-        if (UNPAID_LEAVE_TYPES.includes(leaveType)) unpaidDays++;
+        if (UNPAID_LEAVE_TYPES.includes(leaveType) || isProbationDay(d)) unpaidDays++;
         else leaveDays++;
         return;
       }
